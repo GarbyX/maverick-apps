@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Persisted appearance and theme preferences for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the settings owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "themePreset": {
+          "type": "string",
+          "description": "Visual theme preset chosen in the Settings menu.",
+          "enum": ["glossy", "classic"]
+        },
+        "colorMode": {
+          "type": "string",
+          "description": "Color mode preference chosen in the Settings menu.",
+          "enum": ["light", "dark", "system"]
+        },
+        "fontFamily": {
+          "type": "string",
+          "description": "Typography pairing chosen in the Settings menu.",
+          "enum": ["modern", "editorial", "clean"]
+        },
+        "italicMode": {
+          "type": "boolean",
+          "description": "Whether italic typography styling is enabled."
+        },
+        "layoutMode": {
+          "type": "string",
+          "description": "Catalogue display layout preference.",
+          "enum": ["grid", "list"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last saved."
+        }
+      },
+      "required": ["ownerId", "themePreset", "colorMode", "updatedAt"]
+    },
+    "PrivateApp": {
+      "title": "PrivateApp",
+      "description": "Restricted catalogue app entry accessible only to authorized administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Education", "Finance", "Compliance", "Security", "Tools"]
+        },
+        "packageId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "optInUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300
+        },
+        "playStoreUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "category", "packageId", "optInUrl", "playStoreUrl", "shortDescription", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/settings": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Private theme and appearance settings owned by the authenticated user."
+    },
+    "/privateApps/{appId}": {
+      "schema": { "$ref": "#/entities/PrivateApp" },
+      "description": "Restricted apps (Fintech Architect, Nexus, SCM) reserved for verified owner access."
+    }
+  }
+}

@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isCatalogOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'gabrillo2010@gmail.com';
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'themePreset', 'colorMode', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'themePreset', 'colorMode', 'fontFamily', 'italicMode', 'layoutMode', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.themePreset is string
+        && data.themePreset in ['glossy', 'classic']
+        && data.colorMode is string
+        && data.colorMode in ['light', 'dark', 'system']
+        && (!('fontFamily' in data) || (data.fontFamily is string && data.fontFamily in ['modern', 'editorial', 'clean']))
+        && (!('italicMode' in data) || data.italicMode is bool)
+        && (!('layoutMode' in data) || (data.layoutMode is string && data.layoutMode in ['grid', 'list']))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPrivateApp(data, appId) {
+      return data.keys().hasAll([
+          'id', 'name', 'category', 'packageId',
+          'optInUrl', 'playStoreUrl', 'shortDescription', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'category', 'packageId',
+          'optInUrl', 'playStoreUrl', 'shortDescription', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == appId
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && data.category in ['Education', 'Finance', 'Compliance', 'Security', 'Tools']
+        && data.packageId is string && data.packageId.size() >= 3 && data.packageId.size() <= 150
+        && data.optInUrl is string && data.optInUrl.size() >= 10 && data.optInUrl.size() <= 300
+        && data.playStoreUrl is string && data.playStoreUrl.size() >= 10 && data.playStoreUrl.size() <= 300
+        && data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 500
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/private/settings {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSettings(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['themePreset', 'colorMode', 'fontFamily', 'italicMode', 'layoutMode', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /privateApps/{appId} {
+      allow get: if isValidId(appId) && isCatalogOwner();
+      allow list: if isCatalogOwner();
+      allow create: if isValidId(appId)
+        && isCatalogOwner()
+        && isValidPrivateApp(incoming(), appId);
+      allow update: if isValidId(appId)
+        && isCatalogOwner()
+        && isValidPrivateApp(incoming(), appId)
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'packageId', 'optInUrl',
+          'playStoreUrl', 'shortDescription', 'updatedAt'
+        ]);
+      allow delete: if isValidId(appId) && isCatalogOwner();
+    }
+  }
+}
