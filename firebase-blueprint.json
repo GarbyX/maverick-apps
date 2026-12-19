@@ -36,6 +36,11 @@
           "description": "Catalogue display layout preference.",
           "enum": ["grid", "list"]
         },
+        "navLayout": {
+          "type": "string",
+          "description": "Navigation bar placement preference (top bar or left sidebar).",
+          "enum": ["topbar", "sidebar"]
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

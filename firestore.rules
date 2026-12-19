@@ -37,7 +37,7 @@ service cloud.firestore {
 
     function isValidUserSettings(data, userId) {
       return data.keys().hasAll(['ownerId', 'themePreset', 'colorMode', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'themePreset', 'colorMode', 'fontFamily', 'italicMode', 'layoutMode', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'themePreset', 'colorMode', 'fontFamily', 'italicMode', 'layoutMode', 'navLayout', 'updatedAt'])
         && data.ownerId is string
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
@@ -51,6 +51,7 @@ service cloud.firestore {
         && (!('fontFamily' in data) || (data.fontFamily is string && data.fontFamily in ['modern', 'editorial', 'clean']))
         && (!('italicMode' in data) || data.italicMode is bool)
         && (!('layoutMode' in data) || (data.layoutMode is string && data.layoutMode in ['grid', 'list']))
+        && (!('navLayout' in data) || (data.navLayout is string && data.navLayout in ['topbar', 'sidebar']))
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -79,16 +80,18 @@ service cloud.firestore {
     }
 
     match /users/{userId}/private/settings {
-      allow get: if isValidId(userId) && isOwner(userId);
+      allow get: if isValidId(userId) && isOwner(userId) && isCatalogOwner();
       allow create: if isValidId(userId)
         && isOwner(userId)
+        && isCatalogOwner()
         && isValidUserSettings(incoming(), userId);
       allow update: if isValidId(userId)
         && isOwner(userId)
+        && isCatalogOwner()
         && isValidUserSettings(incoming(), userId)
         && incoming().ownerId == existing().ownerId
-        && incoming().diff(existing()).affectedKeys().hasOnly(['themePreset', 'colorMode', 'fontFamily', 'italicMode', 'layoutMode', 'updatedAt']);
-      allow delete: if isValidId(userId) && isOwner(userId);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['themePreset', 'colorMode', 'fontFamily', 'italicMode', 'layoutMode', 'navLayout', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId) && isCatalogOwner();
     }
 
     match /privateApps/{appId} {
